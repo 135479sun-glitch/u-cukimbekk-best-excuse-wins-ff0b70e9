@@ -24,6 +24,10 @@ def gate(line):
         return "line has leading or trailing whitespace"
     if "\n" in line or "\r" in line:
         return "line must be a single line"
+    if "  " in line:
+        return "line has double spaces"
+    if line != line.rstrip():
+        return "line has trailing whitespace before the newline"
     terminators = sum(line.count(c) for c in ".!?")
     if terminators != 1 or not line.endswith("."):
         return "line must be exactly one sentence"
@@ -42,6 +46,18 @@ def main():
     with open(path, "wb") as f:
         f.write(data)
     os.chmod(path, 0o644)
+    # Self-check: read the file back and verify its bytes are exactly the
+    # expected line plus a single trailing newline. Fail loudly on any
+    # mismatch rather than silently shipping a wrong output.
+    with open(path, "rb") as f:
+        written = f.read()
+    if written != data:
+        print(
+            "gate failed: entry.txt bytes differ from expected output "
+            "(wrote %d bytes, expected %d)" % (len(written), len(data)),
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 
